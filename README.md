@@ -1,6 +1,6 @@
 # GTA: General Tool Agent Benchmark and Evaluation Framework  
-### [[NeurIPS 2024 D&B] GTA: A Benchmark for General Tool Agents](https://proceedings.neurips.cc/paper_files/paper/2024/file/8a75ee6d4b2eb0b777f549a32a5a5c28-Paper-Datasets_and_Benchmarks_Track.pdf)
-### [[arXiv 2026] GTA-2: Benchmarking General Tool Agents from Atomic Tool-Use to Open-Ended Workflows](https://arxiv.org/pdf/2604.15715)
+### [[NeurIPS 2024 D&B]](https://proceedings.neurips.cc/paper_files/paper/2024/file/8a75ee6d4b2eb0b777f549a32a5a5c28-Paper-Datasets_and_Benchmarks_Track.pdf) GTA: A Benchmark for General Tool Agents
+### [[TPAMI 2026]](https://ieeexplore.ieee.org/document/11814267) [[ArXiv 2026]](https://arxiv.org/pdf/2604.15715) GTA-2: Benchmarking General Tool Agents from Atomic Tool-Use to Open-Ended Workflows]
 <div align="center">
 
 ⬇️ Download Dataset Here:
@@ -53,6 +53,7 @@ This readme is centered around **GTA-Workflow**, which targets realistic long-ho
 
 
 ## 📣 What's New
+- **[2026.11.21]** GTA-2 is accepted to TPAMI 2026! 🎉🎉🎉
 - **[2026.4.20]** Release GTA-2 paper and GTA-Workflow dataset. 🔥🔥🔥
 - **[2026.4.12]** Release **GTA-2**, extending the original GTA benchmark into a **hierarchical evaluation repo** with:
   - **GTA-Workflow** for long-horizon, open-ended workflow evaluation in productivity scenarios,
