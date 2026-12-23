@@ -134,11 +134,16 @@ def _read_json(path: Path) -> Any:
 
 def _read_task_ids(path: Path) -> List[int]:
     out: List[int] = []
+    seen = set()
     for line in path.read_text(encoding="utf-8").splitlines():
         s = line.strip()
         if not s:
             continue
-        out.append(int(s))
+        tid = int(s)
+        if tid in seen:
+            raise ValueError(f"Duplicate task_id: {tid}")
+        seen.add(tid)
+        out.append(tid)
     return out
 
 

@@ -31,7 +31,9 @@ Note: if you accidentally set a full endpoint like `.../v1/chat/completions`,
 
 ### 1) Run your agent app and save outputs
 
-Create one folder per task id:
+Create one folder per task ID. Use each ID only once per task list and
+evaluation pack. The scorer stores one result per integer ID, so `7` and
+`007` refer to the same task.
 
 ```
 agent_app_eval/agent_app_result/
