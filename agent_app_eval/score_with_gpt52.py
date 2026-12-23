@@ -319,6 +319,9 @@ def score_pack_incremental(
         if not isinstance(t, dict):
             continue
         tid = int(t.get("task_id"))
+        # Results and resume state are keyed by the normalized task ID.
+        if tid in task_by_id:
+            raise ValueError(f"Duplicate task_id: {tid}")
         task_ids.append(tid)
         task_by_id[tid] = t
 
