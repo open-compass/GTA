@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 def _repo_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+    return Path(__file__).resolve().parents[1]
 
 
 def _relpath_from_repo(path: Path) -> str:
@@ -130,17 +130,29 @@ def _select_trace(assistant_outputs_field: Any) -> Any:
 
 def _abs_paths(attached_files: Any) -> Any:
     # Evaluator expects local filesystem paths.
+    def resolve_attachment(name: str) -> str:
+        path = Path(name)
+        if path.is_absolute():
+            return name
+        root = _repo_root()
+        candidate = root / path
+        # Earlier run_agents packs included the checkout name as the first component.
+        if path.parts and path.parts[0] == root.name and not candidate.exists():
+            legacy = root.joinpath(*path.parts[1:])
+            if legacy.is_file():
+                return str(legacy.resolve())
+        return str(candidate.resolve())
+
     if attached_files is None:
         return []
     if isinstance(attached_files, list):
         out = []
         for p in attached_files:
             if isinstance(p, str) and p.strip():
-                out.append(str((_repo_root() / p).resolve()) if not os.path.isabs(p) else p)
+                out.append(resolve_attachment(p))
         return out
     if isinstance(attached_files, str):
-        p = attached_files
-        return str((_repo_root() / p).resolve()) if not os.path.isabs(p) else p
+        return resolve_attachment(attached_files)
     return attached_files
 
 
