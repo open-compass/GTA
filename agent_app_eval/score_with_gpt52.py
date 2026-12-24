@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import time
 from pathlib import Path
@@ -243,6 +244,16 @@ def _init_or_resume_state(
     return state
 
 
+def _finite_score(value: Any) -> Optional[float]:
+    if isinstance(value, bool):
+        return None
+    try:
+        score = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return score if math.isfinite(score) else None
+
+
 def _compute_summary(task_ids: List[int], state: Dict[str, Any]) -> Dict[str, Any]:
     task_results = state.get("task_results") if isinstance(state.get("task_results"), dict) else {}
 
@@ -258,13 +269,13 @@ def _compute_summary(task_ids: List[int], state: Dict[str, Any]) -> Dict[str, An
             continue
 
         status = rec.get("status")
-        score = rec.get("score")
-        if status == "ok":
+        score = _finite_score(rec.get("score"))
+        if status == "ok" and score is None:
+            # Older runs could persist a missing or invalid score as successful.
+            status = "error"
+        if status == "ok" and score is not None:
             n_ok += 1
-            try:
-                ok_scores.append(float(score))
-            except Exception:
-                pass
+            ok_scores.append(score)
         elif status == "error":
             n_error += 1
 
@@ -378,7 +389,7 @@ def score_pack_incremental(
     remaining = []
     for tid in task_ids:
         rec = task_results.get(str(tid))
-        if isinstance(rec, dict) and rec.get("status") == "ok":
+        if isinstance(rec, dict) and rec.get("status") == "ok" and _finite_score(rec.get("score")) is not None:
             continue
         remaining.append(tid)
 
@@ -412,15 +423,11 @@ def score_pack_incremental(
                 indices=[tid],
             )
 
-            root_score = None
-            try:
-                ss = scores.get("sample_scores")
-                if isinstance(ss, list) and ss:
-                    root_score = float(ss[0])
-                elif scores.get("gpt_score") is not None:
-                    root_score = float(scores.get("gpt_score"))
-            except Exception:
-                root_score = None
+            ss = scores.get("sample_scores")
+            value = ss[0] if isinstance(ss, list) and ss else scores.get("gpt_score")
+            root_score = _finite_score(value)
+            if root_score is None:
+                raise ValueError("Evaluator did not return a finite task score")
 
             detail = None
             try:
