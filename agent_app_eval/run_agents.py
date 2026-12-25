@@ -473,6 +473,18 @@ def _sanitize_filename(name: str) -> str:
     return name or "artifact"
 
 
+def _artifact_path(directory: Path, name: str) -> Path:
+    """Keep distinct outputs even when their sanitized names coincide."""
+    filename = _sanitize_filename(name)
+    original = Path("artifact" if filename in {".", ".."} else filename)
+    candidate = directory / original
+    index = 2
+    while candidate.exists():
+        candidate = directory / f"{original.stem}_{index}{original.suffix}"
+        index += 1
+    return candidate
+
+
 def _download_url(
     url: str,
     out_path: Path,
@@ -1012,9 +1024,9 @@ class ManusBackend:
                     task_dir = artifacts_dir / f"task_{task.task_id}"
                     task_dir.mkdir(parents=True, exist_ok=True)
 
+                    name = fdesc.get("file_name") or fdesc.get("file_id") or f"artifact_{j}"
+                    out_path = _artifact_path(task_dir, str(name))
                     if fdesc.get("file_url"):
-                        fname = _sanitize_filename(str(fdesc.get("file_name") or f"artifact_{j}"))
-                        out_path = task_dir / fname
                         try:
                             # Some downloads are already pre-signed; try with header then fallback.
                             try:
@@ -1033,8 +1045,6 @@ class ManusBackend:
 
                     elif fdesc.get("file_id") and self.openai_client is not None:
                         file_id = str(fdesc["file_id"])
-                        fname = _sanitize_filename(str(fdesc.get("file_name") or f"{file_id}"))
-                        out_path = task_dir / fname
                         try:
                             content = self.openai_client.files.content(file_id)
                             _write_openai_file_content(content, out_path)
@@ -1046,8 +1056,6 @@ class ManusBackend:
                     elif fdesc.get("file_id"):
                         # Fallback when `openai` SDK is not installed.
                         file_id = str(fdesc["file_id"])
-                        fname = _sanitize_filename(str(fdesc.get("file_name") or f"{file_id}"))
-                        out_path = task_dir / fname
                         try:
                             self._download_file_id(file_id, out_path, debug=debug)
                             out_files.append(_relpath_from_repo(out_path))
