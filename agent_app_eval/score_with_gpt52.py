@@ -364,15 +364,6 @@ def score_pack_incremental(
         _atomic_write_json(summary_out, summary)
         return state
 
-    _ensure_openai_api_key()
-
-    _maybe_fix_env_base_url()
-    if proxy:
-        os.environ["EVAL_PROXY"] = proxy
-
-    GPTEvaluator = _load_evaluator_class()
-    evaluator = GPTEvaluator(mode="every", proxy=proxy)
-
     task_results = state.get("task_results") if isinstance(state.get("task_results"), dict) else {}
 
     remaining = []
@@ -384,6 +375,22 @@ def score_pack_incremental(
 
     if max_tasks is not None:
         remaining = remaining[: max(0, int(max_tasks))]
+
+    if not remaining:
+        # A previous run can stop between writing the last score and its summary.
+        if overwrite or not out_path.exists():
+            _atomic_write_json(out_path, state)
+        _atomic_write_json(summary_out, _compute_summary(task_ids, state))
+        return state
+
+    _ensure_openai_api_key()
+
+    _maybe_fix_env_base_url()
+    if proxy:
+        os.environ["EVAL_PROXY"] = proxy
+
+    GPTEvaluator = _load_evaluator_class()
+    evaluator = GPTEvaluator(mode="every", proxy=proxy)
 
     for tid in remaining:
         t = task_by_id.get(tid) or {}
