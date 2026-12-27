@@ -307,6 +307,9 @@ def score_pack_incremental(
     force_resume: bool,
     max_tasks: Optional[int],
 ) -> Dict[str, Any]:
+    if len({pack_path.resolve(), out_path.resolve(), summary_out.resolve()}) != 3:
+        raise ValueError("--in-pack, --out and --summary-out must point to distinct files")
+
     pack = _read_json(pack_path)
     tasks = pack.get("tasks") or []
 
