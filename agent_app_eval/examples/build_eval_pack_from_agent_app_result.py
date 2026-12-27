@@ -44,27 +44,28 @@ def _load_task_ids(path: Path) -> List[int]:
     return ids
 
 
-def _index_end_json(end_json: Dict[str, Any]) -> Dict[int, Dict[str, Any]]:
+def _index_end_json(end_json: Any) -> Dict[str, Dict[str, Any]]:
     """Index tasks by task_id from a GTA end.json.
 
     We try to be permissive about the JSON shape.
     """
 
-    # Common shapes:
-    # - {"tasks": [...]} 
-    # - [...]
-    candidates: Any = end_json.get("tasks") if isinstance(end_json, dict) else end_json
+    # GTA-Workflow uses string task IDs as keys. Also accept the example's
+    # flat list and {"tasks": [...]} formats.
+    if isinstance(end_json, dict) and "tasks" not in end_json:
+        return end_json
+    candidates = end_json["tasks"] if isinstance(end_json, dict) else end_json
     if not isinstance(candidates, list):
         raise ValueError("Unsupported end.json format: expected a list or dict with 'tasks'")
 
-    out: Dict[int, Dict[str, Any]] = {}
+    out: Dict[str, Dict[str, Any]] = {}
     for item in candidates:
         if not isinstance(item, dict):
             continue
         tid = item.get("task_id")
         if tid is None:
             continue
-        out[int(tid)] = item
+        out[str(int(tid))] = item
     return out
 
 
@@ -133,12 +134,19 @@ def main() -> None:
 
     tasks: List[Dict[str, Any]] = []
     for i, tid in enumerate(task_ids, start=1):
-        if tid not in indexed:
+        item = indexed.get(str(tid))
+        if item is None:
             raise KeyError(f"task_id={tid} not found in end.json")
 
-        item = indexed[tid]
-        prompt = item.get("prompt") or item.get("query") or ""
-        full_tree = item.get("full_tree")
+        if "dialogs" in item:
+            dialogs = item["dialogs"]
+            if not isinstance(dialogs, list) or not dialogs or not isinstance(dialogs[0], dict):
+                raise ValueError(f"task_id {tid} has invalid dialogs")
+            prompt = str(dialogs[0].get("content") or "")
+            full_tree = item.get("sub_tasks")
+        else:
+            prompt = item.get("prompt") or item.get("query") or ""
+            full_tree = item.get("full_tree")
 
         task_dir = result_dir / str(tid)
         final_txt = task_dir / "final.txt"
